@@ -32,11 +32,15 @@ const LANGUAGE_MAP: Record<string, string> = {
   txt: "plaintext",
 }
 
-export function getLanguageFromPath(path: string): string {
-  const ext = path.split(".").pop()?.toLowerCase() ?? ""
-  return LANGUAGE_MAP[ext] ?? "plaintext"
+export function getFileExtension(path: string): string {
+  const slashIdx = Math.max(path.lastIndexOf("/"), path.lastIndexOf("\\"))
+  const baseName = slashIdx >= 0 ? path.slice(slashIdx + 1) : path
+  const dotIdx = baseName.lastIndexOf(".")
+  if (dotIdx <= 0 || dotIdx === baseName.length - 1) return ""
+  return baseName.slice(dotIdx + 1).toLowerCase()
 }
 
-export function getFileExtension(path: string): string {
-  return path.split(".").pop()?.toLowerCase() ?? ""
+export function getLanguageFromPath(path: string): string {
+  const ext = getFileExtension(path)
+  return Object.hasOwn(LANGUAGE_MAP, ext) ? LANGUAGE_MAP[ext]! : "plaintext"
 }

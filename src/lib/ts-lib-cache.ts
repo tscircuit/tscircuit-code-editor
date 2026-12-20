@@ -18,8 +18,12 @@ function openDB(): Promise<IDBDatabase> {
         }
       }
       request.onsuccess = () => resolve(request.result)
-      request.onerror = () => reject(request.error)
+      request.onerror = () => {
+        dbPromise = null
+        reject(request.error)
+      }
     } catch {
+      dbPromise = null
       reject(new Error("IndexedDB unavailable"))
     }
   })
@@ -73,10 +77,15 @@ export async function fetchWithCache(
   input: RequestInfo | URL,
   init?: RequestInit,
 ): Promise<Response> {
-  const url = typeof input === "string" ? input : input.toString()
+  const url =
+    typeof input === "string"
+      ? input
+      : input instanceof URL
+        ? input.toString()
+        : input.url
 
   const cached = memoryCache.get(url)
-  if (cached) {
+  if (cached !== undefined) {
     return new Response(cached, {
       status: 200,
       headers: { "Content-Type": "application/javascript" },
@@ -84,7 +93,7 @@ export async function fetchWithCache(
   }
 
   const stored = getFromStorage(url)
-  if (stored) {
+  if (stored !== null) {
     memoryCache.set(url, stored)
     return new Response(stored, {
       status: 200,
@@ -93,7 +102,7 @@ export async function fetchWithCache(
   }
 
   const idbStored = await getFromIDB(url)
-  if (idbStored) {
+  if (idbStored !== null) {
     memoryCache.set(url, idbStored)
     return new Response(idbStored, {
       status: 200,

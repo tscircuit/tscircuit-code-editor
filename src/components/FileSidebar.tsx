@@ -53,9 +53,10 @@ const HIDDEN_SEGMENTS = new Set([
   ".turbo",
 ])
 
-function isHiddenFile(path: string): boolean {
+export function isHiddenFile(path: string): boolean {
   const segments = path.split("/")
   for (const seg of segments) {
+    if (seg === "" || seg === ".") continue
     if (seg.startsWith(".") || HIDDEN_SEGMENTS.has(seg)) return true
   }
   return false
@@ -90,13 +91,15 @@ function getFileIcon(path: string) {
   }
 }
 
-function buildTree(files: EditorFile[]): TreeNode[] {
+export function buildTree(files: EditorFile[]): TreeNode[] {
   const root: TreeNode[] = []
 
   const sortedFiles = [...files].sort((a, b) => a.path.localeCompare(b.path))
 
   for (const file of sortedFiles) {
-    const parts = file.path.split("/")
+    const parts = file.path
+      .split("/")
+      .filter((part) => part !== "" && part !== ".")
     let current = root
 
     for (let i = 0; i < parts.length; i++) {
@@ -427,8 +430,9 @@ export function FileSidebar({
   }, [])
 
   const handleCreate = () => {
-    if (newFileName && onCreateFile) {
-      onCreateFile(newFileName, "")
+    const trimmed = newFileName.trim()
+    if (trimmed && onCreateFile) {
+      onCreateFile(trimmed, "")
       setNewFileName("")
       setIsCreating(false)
     }
@@ -444,9 +448,10 @@ export function FileSidebar({
   )
 
   const handleRenameSubmit = useCallback(() => {
-    if (renamingPath && renameValue && onRenameFile) {
+    const trimmed = renameValue.trim()
+    if (renamingPath && trimmed && onRenameFile) {
       const dir = renamingPath.split("/").slice(0, -1).join("/")
-      const newPath = dir ? `${dir}/${renameValue}` : renameValue
+      const newPath = dir ? `${dir}/${trimmed}` : trimmed
       if (newPath !== renamingPath) {
         onRenameFile(renamingPath, newPath)
       }

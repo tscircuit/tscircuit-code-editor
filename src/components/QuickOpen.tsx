@@ -36,7 +36,7 @@ function isUpperCase(char: string): boolean {
   return char >= "A" && char <= "Z"
 }
 
-function fuzzyMatch(query: string, target: string): number {
+export function fuzzyMatch(query: string, target: string): number {
   if (!query) return 1
   const q = query.trim().toLowerCase()
   if (!q) return 1
@@ -96,9 +96,10 @@ function fuzzyMatch(query: string, target: string): number {
 
   if (qi < q.length) return -1
 
-  score -= (target.length - fileName.length) * 0.5
+  const dirLength = target.length - fileName.length
+  score -= dirLength * 0.5
 
-  return score
+  return score > 0 ? score : 1 / (1 + dirLength)
 }
 
 export function QuickOpen({ files, onSelect, onClose }: QuickOpenProps) {
@@ -142,12 +143,14 @@ export function QuickOpen({ files, onSelect, onClose }: QuickOpenProps) {
       switch (e.key) {
         case "ArrowDown":
           e.preventDefault()
+          if (filtered.length === 0) return
           setSelectedIndex((prev) =>
             prev < filtered.length - 1 ? prev + 1 : 0,
           )
           break
         case "ArrowUp":
           e.preventDefault()
+          if (filtered.length === 0) return
           setSelectedIndex((prev) =>
             prev > 0 ? prev - 1 : filtered.length - 1,
           )
